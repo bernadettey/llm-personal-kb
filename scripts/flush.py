@@ -82,33 +82,35 @@ async def run_flush(context: str) -> str:
         query,
     )
 
-    prompt = f"""Review the conversation context below and respond with a concise summary
-of important items that should be preserved in the daily log.
+    prompt = f"""Review this conversation and decide if it contains anything worth preserving in a personal knowledge base.
+
+Respond with FLUSH_OK (nothing else) if the conversation only contains:
+- Routine commands or file operations with no novel insight
+- Questions answered by standard documentation
+- Debugging where the fix was a typo or obvious mistake
+- Trivial back-and-forth with no lasting value
+
+Otherwise, write a concise log entry covering ONLY what matches at least one of these:
+- A non-obvious technical insight, gotcha, or workaround
+- A design decision with the reasoning behind it
+- Something you'd still want to remember in 3 months
+- An unresolved question or follow-up that needs action
+
 Do NOT use any tools — just return plain text.
+Do NOT include sections with nothing to say.
 
-Format your response as a structured daily log entry with these sections:
+Format:
 
-**Context:** [One line about what the user was working on]
-
-**Key Exchanges:**
-- [Important Q&A or discussions]
+**Context:** [One line: what was being worked on]
 
 **Decisions Made:**
-- [Any decisions with rationale]
+- [Decision + why]
 
 **Lessons Learned:**
-- [Gotchas, patterns, or insights discovered]
+- [Non-obvious insight or gotcha]
 
 **Action Items:**
-- [Follow-ups or TODOs mentioned]
-
-Skip anything that is:
-- Routine tool calls or file reads
-- Content that's trivial or obvious
-- Trivial back-and-forth or clarification exchanges
-
-Only include sections that have actual content. If nothing is worth saving,
-respond with exactly: FLUSH_OK
+- [Concrete follow-up, if any]
 
 ## Conversation Context
 
@@ -228,9 +230,6 @@ def main():
     # Append to daily log
     if "FLUSH_OK" in response:
         logging.info("Result: FLUSH_OK")
-        append_to_daily_log(
-            "FLUSH_OK - Nothing worth saving from this session", "Memory Flush"
-        )
     elif "FLUSH_ERROR" in response:
         logging.error("Result: %s", response)
         append_to_daily_log(response, "Memory Flush")
